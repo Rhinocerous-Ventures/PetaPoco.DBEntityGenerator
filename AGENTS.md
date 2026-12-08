@@ -13,8 +13,6 @@ Work happens on `master`; a push to `master` that bumps `RhinoToolVersion` publi
 
 The code is kept in step with a sibling fork of the same generator (same features, same options); only names, feeds and the publish workflow differ. The audit attributes and validation rules it writes default to the `Rhino.Lib.Core` namespaces.
 
-**Nullable output:** this fork used to write nullable annotations (`string?`, `byte[]?`) always. Since 0.1.8.0 that is the `--nullable` option (`"Nullable": true` in a config file), which also writes `#nullable enable`; without it nullable reference-type columns are written without `?`. Set it in existing configs to keep the generated code unchanged.
-
 ### Rhino customizations (keep these when merging upstream)
 
 | Where | What |

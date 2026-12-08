@@ -55,13 +55,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="MySql.Data" Version="9.4.0" />
-    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="2.19.290" />
-    <PackageReference Include="Npgsql" Version="9.0.2" />
+    <PackageReference Include="MySql.Data" Version="26.10.0" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommandLineParser" Version="2.5.0" />
+    <PackageReference Include="CommandLineParser" Version="2.9.1" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <!-- Since SqlClient 7, Authentication=Active Directory ... connection strings need this package; keep it on the SqlClient version. -->
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />

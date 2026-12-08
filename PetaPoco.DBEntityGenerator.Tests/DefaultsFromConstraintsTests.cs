@@ -42,7 +42,7 @@ namespace PetaPoco.DBEntityGenerator.Tests
             return ColumnDefaults.TryTranslate(Col("C", type, defaultSql), out expression, out reason) ? expression! : "skipped: " + reason;
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("bool", "((1))", "true")]
         [DataRow("bool", "((0))", "false")]
         [DataRow("int", "((0))", "0")]
@@ -67,7 +67,7 @@ namespace PetaPoco.DBEntityGenerator.Tests
             Assert.AreEqual(expected, Translate(type, defaultSql));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("DateTime", "(getdate())")]
         [DataRow("DateTime", "(sysdatetime())")]
         [DataRow("DateTime", "(sysdatetimeoffset())")]
