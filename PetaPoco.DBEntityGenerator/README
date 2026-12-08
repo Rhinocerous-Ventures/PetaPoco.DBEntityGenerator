@@ -1,0 +1,3 @@
+Sample command (credentials removed - never commit a real connection string):
+
+petapoco-generate -p SqlServer -c 'Server=<host>;Initial Catalog=<database>;User ID=<user>;Password=<password>;Persist Security Info=False' -o file --namespace PetLife.Lib.Domain.Data --outputFile ./Domain.cs --trackModifiedColumns true --ignoreColumns Id,Created,Updated

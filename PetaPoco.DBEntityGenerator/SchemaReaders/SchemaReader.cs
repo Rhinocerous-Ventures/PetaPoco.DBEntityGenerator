@@ -6,11 +6,14 @@
     {
         public abstract Tables ReadSchema(DbConnection connection, DbProviderFactory factory);
 
-        public IOutput outer;
+        public IOutput Outer { get; set; }
+
+        /// <summary>Also read the table's check constraints (SQL Server only; other readers ignore it). Off by default so a plain run asks the database for nothing new.</summary>
+        public bool ReadCheckConstraints { get; set; }
 
         public void WriteLine(string o)
         {
-            outer.WriteLine(o);
+            Outer.WriteLine(o);
         }
 
         protected string CleanUp(string text)

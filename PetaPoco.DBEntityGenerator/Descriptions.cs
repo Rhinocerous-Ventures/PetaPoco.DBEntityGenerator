@@ -5,14 +5,17 @@
 
     public class Table
     {
-        public List<Column> Columns;
-        public string Name;
-        public string Schema;
-        public bool IsView;
-        public string CleanName;
-        public string ClassName;
-        public string SequenceName;
-        public bool Ignore;
+        public List<Column> Columns { get; set; }
+        public string Name { get; set; }
+        public string Schema { get; set; }
+        public bool IsView { get; set; }
+        public string CleanName { get; set; }
+        public string ClassName { get; set; }
+        public string SequenceName { get; set; }
+        public bool Ignore { get; set; }
+
+        /// <summary>Check constraints the database enforces on this table. Filled by the SQL Server reader, and only when <see cref="SchemaReaders.SchemaReader.ReadCheckConstraints"/> is set.</summary>
+        public List<CheckConstraint> CheckConstraints { get; } = new List<CheckConstraint>();
 
         public Column PK
         {
@@ -38,17 +41,49 @@
 
     public class Column
     {
-        public string Name;
-        public string PropertyName;
-        public string PropertyType;
-        public bool IsPK;
-        public bool IsNullable;
-        public bool IsAutoIncrement;
-        public bool Ignore;
-        public bool ForceToUtc;
-        public string InsertTemplate;
-        public string UpdateTemplate;
+        public string Name { get; set; }
+        public string PropertyName { get; set; }
+        public string PropertyType { get; set; }
+
+        /// <summary>The SQL type as declared, for example datetime, datetime2(3) or int. Filled by the SQL Server reader only.</summary>
+        public string SqlType { get; set; }
+
+        /// <summary>The column's default constraint as the database reports it, for example <c>((0))</c> or <c>(getutcdate())</c>. Filled by the SQL Server reader only.</summary>
+        public string DefaultSql { get; set; }
+
+        /// <summary>The database type name without length or precision, for example nvarchar or datetime2. Filled by the SQL Server reader only.</summary>
+        public string DataType { get; set; }
+
+        /// <summary>Character or byte length of a (n)char/(n)varchar/binary column; -1 for max. Null for other types and when unknown. SQL Server reader only.</summary>
+        public int? MaxLength { get; set; }
+
+        /// <summary>Precision and scale of a decimal/numeric column. SQL Server reader only.</summary>
+        public int? NumericPrecision { get; set; }
+        public int? NumericScale { get; set; }
+
+        /// <summary>The column's collation, for example <c>SQL_Latin1_General_CP1_CI_AS</c>; null for non-text columns. SQL Server reader only.</summary>
+        public string Collation { get; set; }
+
+        public bool IsComputed { get; set; }
+        public bool IsPK { get; set; }
+        public bool IsNullable { get; set; }
+        public bool IsAutoIncrement { get; set; }
+        public bool Ignore { get; set; }
+        public bool ForceToUtc { get; set; }
+        public string InsertTemplate { get; set; }
+        public string UpdateTemplate { get; set; }
         public string[] CustomAttributes { get; set; }
+    }
+
+    /// <summary>One enabled check constraint, with the definition as SQL Server stores it, for example <c>([Quantity]&gt;(0))</c>.</summary>
+    public class CheckConstraint
+    {
+        public string Name { get; set; }
+
+        /// <summary>The column of a column-level constraint; null for a table-level one.</summary>
+        public string ColumnName { get; set; }
+
+        public string Definition { get; set; }
     }
 
     public class Tables : List<Table>

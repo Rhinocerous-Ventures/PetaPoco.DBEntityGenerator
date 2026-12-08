@@ -30,28 +30,68 @@
             return str;
         };
 
-        internal static string CheckNullable(Column col)
+        internal static string CheckNullable(Column col, bool nullableEnabled)
         {
             string result = "";
-            if (col.IsNullable &&
+            if (col.IsNullable && nullableEnabled)
+            {
+                result = "?";
+            }
+            else if (col.IsNullable &&
                 col.PropertyType != "byte[]" &&
+                col.PropertyType != "string" &&
                 col.PropertyType != "Microsoft.SqlServer.Types.SqlGeography" &&
                 col.PropertyType != "Microsoft.SqlServer.Types.SqlGeometry"
                 )
+            {
                 result = "?";
+            }
 
             return result;
         }
 
-        internal static string zap_password(string connectionString)
+        /// <summary>
+        /// The database name for the generated file's header. Replaces upstream's zap_password, which wrote the whole
+        /// connection string with only "password=" masked: "PWD=" values, server names and user ids reached git.
+        /// </summary>
+        internal static string DescribeDatabase(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
             {
                 return string.Empty;
             }
 
-            var rx = new Regex("password=.*;", RegexOptions.Singleline | RegexOptions.Multiline | RegexOptions.IgnoreCase);
-            return rx.Replace(connectionString, "password=**zapped**;");
+            try
+            {
+                var builder = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = connectionString };
+                // Not "data source": for SQL Server that is the server name.
+                foreach (var key in new[] { "initial catalog", "database" })
+                {
+                    if (builder.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value?.ToString()))
+                    {
+                        return value.ToString();
+                    }
+                }
+
+                return "(not specified)";
+            }
+            catch (ArgumentException)
+            {
+                return "(unparseable connection string)";
+            }
+        }
+
+        /// <summary>Exact, case-insensitive match against the comma-separated <c>--ignoreColumns</c> list.</summary>
+        internal static bool IsIgnoredColumn(string ignoreColumns, string columnName)
+        {
+            if (string.IsNullOrWhiteSpace(ignoreColumns) || string.IsNullOrEmpty(columnName))
+            {
+                return false;
+            }
+
+            return ignoreColumns
+                .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Any(c => string.Equals(c.Trim(), columnName, StringComparison.OrdinalIgnoreCase));
         }
 
         internal static bool StartsWithAny(string s, IEnumerable<string> items)

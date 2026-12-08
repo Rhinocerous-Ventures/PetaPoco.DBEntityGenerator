@@ -2,14 +2,48 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
     <ApplicationIcon>logo.ico</ApplicationIcon>
     <StartupObject />
-    <Version>0.1.4.1</Version>
+    <Version>0.1.7</Version>
     <Description>Generate DB entity classes for PetaPoco - a migrated tool from the old T4 template</Description>
-    <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
-    <TargetFramework>net9.0</TargetFramework>
-    <Nullable>disable</Nullable>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>PetaPoco.DBEntityGenerator</PackageId>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackToolFiles</TargetsForTfmSpecificContentInPackage>
+    <Authors>Hippasus</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Bump this to release a new Rhino build of the tool; the workflow publishes on push to release. -->
+    <RhinoToolVersion>0.1.8.0</RhinoToolVersion>
+  </PropertyGroup>
+
+  <!--
+    Rhino fork: `dotnet pack -p:Tool=true` packs this as a `dotnet tool` (Rhino.PetaPoco.DBEntityGenerator)
+    for the BringPro GitHub Packages feed. The tool targets net11.0 only.
+    Without the flag the upstream package layout is unchanged, which keeps upstream merges conflict-free.
+  -->
+  <PropertyGroup Condition="'$(Tool)' == 'true'">
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>petapoco-generate</ToolCommandName>
+    <PackageId>Rhino.PetaPoco.DBEntityGenerator</PackageId>
+    <Version>$(RhinoToolVersion)</Version>
+    <Authors>Rhinocerous Ventures</Authors>
+    <RepositoryUrl>https://github.com/Rhinocerous-Ventures/PetaPoco.DBEntityGenerator</RepositoryUrl>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>false</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificContentInPackage></TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PetaPoco.DBEntityGenerator.Tests" />
+    <InternalsVisibleTo Include="PetaPoco.DBEntityGenerator.Tests.Integration" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Remove="logo.ico" />
@@ -17,22 +51,21 @@
 
   <ItemGroup>
     <EmbeddedResource Include="logo.ico" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)' == 'net45'">
-    <PackageReference Include="Oracle.ManagedDataAccess" Version="19.18.0" />
-  </ItemGroup>
-
-  <ItemGroup Condition=" '$(TargetFramework)' != 'net45'">
-    <PackageReference Include="MySql.Data" sVersion="8.0.17" Version="9.4.0" />
-    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.9.1" />
+    <EmbeddedResource Include="Templates\domain.formly.ts" LogicalName="domain.formly.ts" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommandLineParser" Version="2.9.1" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.2" />
+    <PackageReference Include="MySql.Data" Version="9.4.0" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="2.19.290" />
+    <PackageReference Include="Npgsql" Version="9.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommandLineParser" Version="2.5.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- Since SqlClient 7, Authentication=Active Directory ... connection strings need this package; keep it on the SqlClient version. -->
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
     <PackageReference Include="newtonsoft.json" Version="13.0.4" />
-    <PackageReference Include="Npgsql" Version="9.0.4" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,5 +73,11 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+
+  <Target Name="PackToolFiles">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(OutputPath)\**" PackagePath="tools/$(TargetFramework)/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
 
 </Project>
