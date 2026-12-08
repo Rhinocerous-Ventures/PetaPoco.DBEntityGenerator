@@ -4,17 +4,11 @@
 
     public class GenerateContext
     {
-        private Func<string, string> _escapeSqlIdentifier = sqlIdentifier => $"[{sqlIdentifier}]";
-
-        public Func<string, string> EscapeSqlIdentifier
-        {
-            get { return _escapeSqlIdentifier; }
-            set
-            {
-                _escapeSqlIdentifier = value;
-            }
-        }
+        public Func<string, string> EscapeSqlIdentifier { get; set; } = sqlIdentifier => $"[{sqlIdentifier}]";
 
         public GenerateCommand Command { get; set; }
+
+        /// <summary>True when the schema reader knows check constraints and column lengths (SQL Server).</summary>
+        public bool SupportsRules { get; set; }
     }
 }

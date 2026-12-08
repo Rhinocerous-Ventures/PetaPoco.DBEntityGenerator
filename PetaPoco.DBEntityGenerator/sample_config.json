@@ -10,6 +10,17 @@
   "UsingNamespaces": [ "Your.Customized.Namespace" ],
   "ExplicitColumns": true,
   "TrackModifiedColumns": true,
+  "Nullable": false,
+  "Validation": false,
+  "ValidationOutputFile": "./Domain.Validation.cs",
+  "TypeScript": {
+    "OutputDir": "../MyApp/src/app/shared/models/domain",
+    "ModelFile": "domain.model.ts",
+    "ViewFile": "domain-view.model.ts",
+    "SchemaFile": "domain.schema.ts",
+    "FormlyFile": "domain.formly.ts",
+    "PropertyCase": "Json"
+  },
   "Tables": {
     "public.orders": {
       "Ignore": false,

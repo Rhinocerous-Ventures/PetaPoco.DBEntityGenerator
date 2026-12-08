@@ -1,0 +1,86 @@
+name: Build and Publish NuGet Tool
+
+on:
+  push:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+env:
+  PROJECT_FILE_PATH: ./PetaPoco.DBEntityGenerator/PetaPoco.DBEntityGenerator.csproj
+  NUGET_OUTPUT_PATH: ./artifacts
+  PACKAGE_ID: Rhino.PetaPoco.DBEntityGenerator
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Extract Version
+        id: extract_version
+        run: |
+          VERSION=$(grep -oP '<RhinoToolVersion>\K[^<]+' ${{ env.PROJECT_FILE_PATH }})
+          if [[ -z "$VERSION" ]]; then
+            echo "::error::Could not extract RhinoToolVersion from .csproj file"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "Detected version: $VERSION"
+
+      - name: Fail early if this version is already published
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          VERSION: ${{ steps.extract_version.outputs.VERSION }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\.0$/\1/' <<< "$VERSION")"   # NuGet publishes 0.1.8.0 as 0.1.8
+          for package in rhino.petapoco.dbentitygenerator; do
+            if ! versions="$(gh api "/orgs/BringPro/packages/nuget/${package}/versions" --paginate --jq '.[].name' 2>&1)"; then
+              if grep -q "404" <<< "$versions"; then
+                continue   # never published yet
+              fi
+              echo "::error::Could not list the published versions of ${package}: $versions"
+              exit 1
+            fi
+            if grep -qxF "$VERSION" <<< "$versions"; then
+              echo "::error::${package} $VERSION is already published. Bump the version before merging, or the publish step would fail."
+              exit 1
+            fi
+          done
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Test
+        run: dotnet test ./PetaPoco.DBEntityGenerator.Tests --configuration Release
+
+      - name: Build and Pack
+        env:
+          CI: true
+        run: dotnet pack ${{ env.PROJECT_FILE_PATH }} --configuration Release -p:Tool=true --output ${{ env.NUGET_OUTPUT_PATH }}
+
+      - name: Push NuGet Package to GitHub Packages
+        # Globbed rather than built from the version: NuGet normalizes file names (0.1.8.0 -> 0.1.8).
+        # The "Fail early" step already stopped the run when this version exists; --skip-duplicate is only a safety net.
+        run: |
+          for feed in lawrep BringPro; do
+            dotnet nuget push "${{ env.NUGET_OUTPUT_PATH }}/${{ env.PACKAGE_ID }}.*.nupkg" --source "https://nuget.pkg.github.com/${feed}/index.json" --api-key "${{ secrets.DEPLOY_TOKEN }}" --skip-duplicate
+          done
+
+      - name: Create GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          VERSION: ${{ steps.extract_version.outputs.VERSION }}
+        run: |
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            echo "Release $VERSION already exists; skipping."
+          else
+            # --target: tag the commit that was built
+            gh release create "$VERSION" ${{ env.NUGET_OUTPUT_PATH }}/${{ env.PACKAGE_ID }}.*.nupkg \
+              --target "${{ github.sha }}" \
+              --title "Release $VERSION" \
+              --notes ""
+          fi

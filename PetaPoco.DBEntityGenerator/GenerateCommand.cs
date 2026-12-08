@@ -1,4 +1,4 @@
-﻿namespace PetaPoco.DBEntityGenerator
+namespace PetaPoco.DBEntityGenerator
 {
     using System;
     using System.Collections.Generic;
@@ -23,6 +23,32 @@
 
         public bool ExplicitColumns { get; set; }
         public bool TrackModifiedColumns { get; set; }
+        public bool Nullable { get; set; }
+        public string IgnoreColumns { get; set; }
+
+        /// <summary>
+        /// Opt-in. Writes <c>ApplyDefaults()</c> on entities whose columns have default constraints the generator understands (constants and UTC time functions), so
+        /// Rhino.Lib.Core fills them for the columns a caller never assigned. Needs <see cref="TrackModifiedColumns"/>. SQL Server only.
+        /// </summary>
+        public bool DefaultsFromConstraints { get; set; }
+
+        /// <summary>Optional. When present, audit attributes are written; see <see cref="AuditColumnsConfig"/>.</summary>
+        public AuditColumnsConfig AuditColumns { get; set; }
+
+        /// <summary>
+        /// Also write the validation rules (<c>XxxSchemaRules : CoreSchemaRules&lt;Xxx&gt;</c>) for Rhino.Lib.Core, derived from lengths, nullability and check
+        /// constraints, into <see cref="ValidationOutputFile"/>. SQL Server only. Off by default; the domain file is the same either way.
+        /// </summary>
+        public bool Validation { get; set; }
+
+        /// <summary>Where the rules go. Without it they follow the domain file (<c>Domain.cs</c> gives <c>Domain.Validation.cs</c>), or the console output.</summary>
+        public string ValidationOutputFile { get; set; }
+
+        /// <summary>Namespace of the rules classes; the domain namespace when empty.</summary>
+        public string ValidationNamespace { get; set; }
+
+        /// <summary>Optional. When present, the domain is also written as TypeScript; see <see cref="TypeScriptConfig"/>. There is no command-line form.</summary>
+        public TypeScriptConfig TypeScript { get; set; }
 
         public AutoValueDictionary<string, GenerateTableCommand> Tables { get; set; }
 
@@ -33,6 +59,36 @@
             ExplicitColumns = true;
             TrackModifiedColumns = true;
         }
+    }
+
+    /// <summary>
+    /// The <c>"TypeScript"</c> section of the config file. Tables are written to <see cref="ModelFile"/> and views to <see cref="ViewFile"/>, in the shape
+    /// the domain files already have (<c>interface X extends Record&lt;X&gt;</c>, camelCase, <c>T | null</c>). <see cref="SchemaFile"/> carries the column
+    /// and check-constraint rules as plain data, and <see cref="FormlyFile"/> turns them into Formly fields. All names are relative to <see cref="OutputDir"/>.
+    /// </summary>
+    public class TypeScriptConfig
+    {
+        public string OutputDir { get; set; }
+
+        public string ModelFile { get; set; } = "domain.model.ts";
+
+        public string ViewFile { get; set; } = "domain-view.model.ts";
+
+        public string SchemaFile { get; set; } = "domain.schema.ts";
+
+        public string FormlyFile { get; set; } = "domain.formly.ts";
+
+        /// <summary>Write <see cref="SchemaFile"/> (SQL Server only, since it reads lengths and check constraints). On by default.</summary>
+        public bool Schema { get; set; } = true;
+
+        /// <summary>Write <see cref="FormlyFile"/>, the Formly adapter for the schema. Needs <see cref="Schema"/>. On by default.</summary>
+        public bool Formly { get; set; } = true;
+
+        /// <summary>
+        /// <c>Json</c> (default) follows System.Text.Json's camelCase, which is what the API sends (<c>CITY</c> becomes <c>city</c>).
+        /// <c>FirstLetter</c> lowercases only the first letter, as older generated domain files were written (<c>CITY</c> becomes <c>cITY</c>), which does not match the JSON for names with several capitals.
+        /// </summary>
+        public string PropertyCase { get; set; } = "Json";
     }
 
     public class GenerateTableCommand
