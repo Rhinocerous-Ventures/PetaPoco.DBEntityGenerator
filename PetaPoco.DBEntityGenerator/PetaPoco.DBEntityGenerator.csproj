@@ -19,7 +19,7 @@
 
   <PropertyGroup>
     <!-- Bump this to release a new Rhino build of the tool; the workflow publishes on push to release. -->
-    <RhinoToolVersion>0.1.8.1</RhinoToolVersion>
+    <RhinoToolVersion>0.1.8.2</RhinoToolVersion>
   </PropertyGroup>
 
   <!--
@@ -39,6 +39,11 @@
     <SuppressDependenciesWhenPacking>false</SuppressDependenciesWhenPacking>
     <TargetsForTfmSpecificContentInPackage></TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
+
+  <!-- The agent skill ships in the tool package: ~/.dotnet/tools/.store/<lowercase id>/<version>/<lowercase id>/<version>/skills/ (global install) -->
+  <ItemGroup Condition="'$(Tool)' == 'true'">
+    <None Include="..\skills\**\*.md" Pack="true" PackagePath="skills" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="PetaPoco.DBEntityGenerator.Tests" />

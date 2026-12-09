@@ -29,7 +29,7 @@ The code is kept in step with a sibling fork of the same generator (same feature
 | `GeneratedHeader.cs` | Every generated file (C# and TypeScript) starts with the same "GENERATED CODE - DO NOT EDIT BY HAND" header: say where changes belong, never the connection string. |
 | `PetaPoco.DBEntityGenerator.csproj` | `Tool=true` packs the app as a `dotnet tool` named `petapoco-generate` (package `Rhino.PetaPoco.DBEntityGenerator`). |
 | `.github/workflows/publish-tool.yml` | Publishes that tool to the lawrep and BringPro GitHub Packages feeds. |
-| `skills/rhino-generator/SKILL.md` | Agent skill for repositories that consume the tool: when and how to regenerate, which options `Rhino.Lib.Core` relies on. Keep it in step with option changes. |
+| `skills/rhino-generator/SKILL.md` | Agent skill for repositories that consume the tool. It ships in the tool package (`skills/rhino-generator/SKILL.md`, found after a global install under `~/.dotnet/tools/.store/rhino.petapoco.dbentitygenerator/<version>/rhino.petapoco.dbentitygenerator/<version>/skills/`, or with a local tool manifest under `~/.nuget/packages/rhino.petapoco.dbentitygenerator/<version>/skills/`); keep it in step with option changes. |
 
 ### Audit attributes
 
