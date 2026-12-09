@@ -19,7 +19,7 @@
 
   <PropertyGroup>
     <!-- Bump this to release a new Rhino build of the tool; the workflow publishes on push to release. -->
-    <RhinoToolVersion>0.1.8.0</RhinoToolVersion>
+    <RhinoToolVersion>0.1.8.1</RhinoToolVersion>
   </PropertyGroup>
 
   <!--
