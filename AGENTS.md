@@ -28,7 +28,8 @@ The code is kept in step with a sibling fork of the same generator (same feature
 | `TypeScript/` (`TypeScriptModelWriter`, `TypeScriptSchemaWriter`), `Templates/domain.formly.ts`, `GenerateCommand.TypeScript` | Opt-in `"TypeScript"` config section: `domain.model.ts` (tables), `domain-view.model.ts` (views), `domain.schema.ts` and `domain.formly.ts` (Formly 11 adapter), from the same schema read and the same rule model as the C# rules. |
 | `GeneratedHeader.cs` | Every generated file (C# and TypeScript) starts with the same "GENERATED CODE - DO NOT EDIT BY HAND" header: say where changes belong, never the connection string. |
 | `PetaPoco.DBEntityGenerator.csproj` | `Tool=true` packs the app as a `dotnet tool` named `petapoco-generate` (package `Rhino.PetaPoco.DBEntityGenerator`). |
-| `.github/workflows/publish-tool.yml` | Publishes that tool to the BringPro GitHub Packages feed. |
+| `.github/workflows/publish-tool.yml` | Publishes that tool to the lawrep and BringPro GitHub Packages feeds. |
+| `skills/rhino-generator/SKILL.md` | Agent skill for repositories that consume the tool: when and how to regenerate, which options `Rhino.Lib.Core` relies on. Keep it in step with option changes. |
 
 ### Audit attributes
 
@@ -177,8 +178,10 @@ with both feeds configured can never restore the wrong one.
 
 `.github/workflows/publish-tool.yml` mirrors `Rhino.Lib.Core`'s `nuget.yml`: it reads `RhinoToolVersion`, packs with
 `-p:Tool=true`, pushes the `.nupkg` to the lawrep and BringPro GitHub Packages feeds, and creates a GitHub release tagged with the version (with the
-`.nupkg` attached). A push without a version bump does nothing instead of failing: the push uses `--skip-duplicate`
-and the release step skips existing tags. It authenticates with the repository secret `DEPLOY_TOKEN`, the same
+`.nupkg` attached). A push without a version bump fails early, before the build ("already published"); `--skip-duplicate` on the push
+and the release step skipping existing tags are only safety nets. Restore reads nuget.org only (`nuget.config` clears other sources and maps every
+package to it), and the run stops on a package with a known vulnerability (`dotnet list package --vulnerable --include-transitive`). Actions are pinned by
+commit SHA (the tag in a trailing comment; update both together) and the workflow's own token is read-only (`permissions: contents: read`). It authenticates with the repository secret `DEPLOY_TOKEN`, the same
 PAT `Rhino.Lib.Core` uses (needs `write:packages` and `contents: write`).
 Add the secret under Settings → Secrets and variables → Actions if it is not there yet.
 

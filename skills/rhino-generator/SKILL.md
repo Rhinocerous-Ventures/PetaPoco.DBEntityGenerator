@@ -1,0 +1,78 @@
+---
+name: rhino-generator
+description: Use when generating, regenerating or configuring domain entities from a SQL Server database with petapoco-generate (the Rhino.PetaPoco.DBEntityGenerator dotnet tool): Domain.cs, Domain.Validation.cs, ApplyDefaults, TrackModifiedColumns, and the TypeScript output. Triggers on petapoco-generate, DBEntityGenerator, Domain.cs, schema rules, regenerate entities, new table or column.
+---
+
+# petapoco-generate: domain generator playbook
+
+Consuming APIs never hand-write entity classes. They generate them from the database with Rhino's fork of the PetaPoco generator,
+the dotnet tool `Rhino.PetaPoco.DBEntityGenerator` (command `petapoco-generate`) on the BringPro GitHub Packages feed.
+
+Authoritative details (release, install, upstream sync, every option) are in that repo's `AGENTS.md`
+(`Rhinocerous-Ventures/PetaPoco.DBEntityGenerator`). Read it for options not covered here and do not guess flag names.
+
+## Rules
+
+- **Never edit generated files** (`Domain.cs`, `Domain.Validation.cs`, generated TypeScript). The next run overwrites them.
+- Extend entities with `partial` classes in separate files: computed properties, `[Ignore]` members, extra attributes via metadata types.
+- Change the **database** through a DbUp migration script (the only way schema changes are made), then regenerate. Do not patch the output to match a wish.
+- Commit regenerated files together with the migration that caused them, so the diff shows cause and effect.
+
+## Install and run
+
+```bash
+dotnet tool install --global Rhino.PetaPoco.DBEntityGenerator  # or a local tool manifest: dotnet new tool-manifest
+petapoco-generate --help                                              # confirm option names for the installed version
+petapoco-generate --config ./<app>.domain.json                        # the repo's generator config; without --config the tool uses its CLI defaults
+```
+
+From 0.1.8 the tool needs the .NET 11 SDK/runtime. With only .NET 10 installed, install fails with "Settings file 'DotnetToolSettings.xml' was not found"; install .NET 11. Uninstall the old `PetaPoco.DBEntityGenerator` tool first (`dotnet tool uninstall --global PetaPoco.DBEntityGenerator`).
+
+The tool needs the BringPro feed credentials (same `githubfeed` source the library uses). Config lives in the consuming repo
+(a JSON file next to the project); look for it before creating a new one.
+
+## Options that matter for Rhino.Lib.Core
+
+| Setting | Effect | Why the library wants it |
+|---|---|---|
+| `TrackModifiedColumns` | Entities inherit a generated `Record<T>` whose `ModifiedColumns` records assigned properties | PATCH updates only those columns. The library finds the property by name, so any base class works. |
+| `--validation` / `"Validation": true` | Writes `Domain.Validation.cs`: one `XxxSchemaRules : CoreSchemaRules<Xxx>` per table from lengths, NOT NULL and translated CHECK constraints | Feeds `AddCoreValidation`. |
+| `--defaultsFromConstraints` | Writes `ApplyDefaults()` for columns with a database default (needs `TrackModifiedColumns`) | `CoreDataService` calls it before validating a create, PUT or bulk row. A PATCH never does. |
+| `"TypeScript"` section | Writes `domain.model.ts`, `domain-view.model.ts`, `domain.schema.ts` and a Formly 11 adapter | Same rule model as the backend validation. |
+
+**With `--config`, set options in the JSON** (`"Validation": true`, `"DefaultsFromConstraints": true`, ...). The CLI flags for them
+are ignored when a config file is used; only `-c` (connection) and `-p` (provider) can override it. Pass the connection string from an
+environment variable, never commit it.
+
+Primary keys that are not identity columns are generated with `AutoIncrement=false`; an empty `Guid` key of that kind gets
+`Guid.CreateVersion7()` on insert, so no `Guid.NewGuid()` in controllers.
+
+## Playbook: new table or column
+
+1. Write the migration as a **DbUp** script: a new numbered `.sql` file (e.g. `012_AddProductPrice.sql`) embedded in the app assembly,
+   run at startup by `app.MigrateCoreDatabase(o => o.ScriptsFrom(assembly))`. Never alter the schema by hand or with ad-hoc SQL,
+   and never edit a script that has already run anywhere: add a new one. Make scripts additive and safe to run once, in order.
+2. Run the app (or the migration step) against the local dev database so DbUp applies it, then point the generator at that database.
+3. Run `petapoco-generate`. Review the diff: new entity, changed `SchemaRules`, `ApplyDefaults`, TypeScript if enabled.
+4. If the table has audit columns, check their names match what `AddCoreAuditing` finds (`Created`/`Modified` aliases or `[AuditColumn]`);
+   anything odd is a startup error there, not here.
+5. Build. Add a controller (`rhino-backend`) and run the tests.
+
+## Playbook: add audit columns to existing tables
+
+Run `petapoco-generate --config ./<app>.domain.json --auditReport` first (read-only coverage report: ambiguous columns, tables with none). For tables that lack the columns,
+`petapoco-generate --config ./<app>.domain.json --auditMigration --tables dbo.X,dbo.Y -o file --outputFile ./Scripts/<version>/001_AuditColumns.sql` writes a reviewable **DbUp** script.
+Read its `PRE-FLIGHT` lines, roll it out DEV, UAT, then Production like any DbUp script, and regenerate afterwards.
+
+## Playbook: a rule the generator can't express
+
+- Put it in a hand-written `CoreValidator<T>` using `Schema<XxxSchemaRules>(s => s.Replace/Remove/RemoveTable)` and
+  `WhenCreating/WhenUpdating/WhenPatching`. Do not edit `Domain.Validation.cs`.
+- A new database default belongs in the database (a default constraint), then regenerate, not in a hook.
+
+## Troubleshooting
+
+- Generated property names or types look wrong: fix the column or the generator config, not the output.
+- Validation rejects a value the database accepts: a CHECK constraint was translated too strictly. Check the generated rule, then
+  open an issue in the generator repo rather than hand-editing.
+- PATCH writes nothing: `TrackModifiedColumns` is off or the body assigned no property.

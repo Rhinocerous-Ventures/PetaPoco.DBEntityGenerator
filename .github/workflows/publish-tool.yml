@@ -9,13 +9,19 @@ env:
   PROJECT_FILE_PATH: ./PetaPoco.DBEntityGenerator/PetaPoco.DBEntityGenerator.csproj
   NUGET_OUTPUT_PATH: ./artifacts
   PACKAGE_ID: Rhino.PetaPoco.DBEntityGenerator
+  FEED_OWNERS: lawrep BringPro
+
+permissions:
+  contents: read   # every write (packages, release) uses DEPLOY_TOKEN
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Extract Version
         id: extract_version
@@ -35,39 +41,63 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\.0$/\1/' <<< "$VERSION")"   # NuGet publishes 0.1.8.0 as 0.1.8
-          for package in rhino.petapoco.dbentitygenerator; do
-            if ! versions="$(gh api "/orgs/BringPro/packages/nuget/${package}/versions" --paginate --jq '.[].name' 2>&1)"; then
-              if grep -q "404" <<< "$versions"; then
-                continue   # never published yet
+          # Each feed owner may be an organization or a user account; a 404 from both means the package was never published there.
+          list_versions() {
+            local owner="$1" package="$2" kind out
+            for kind in orgs users; do
+              if out="$(gh api "/${kind}/${owner}/packages/nuget/${package}/versions" --paginate --jq '.[].name' 2>&1)"; then
+                printf '%s\n' "$out"
+                return 0
               fi
-              echo "::error::Could not list the published versions of ${package}: $versions"
-              exit 1
-            fi
+              if ! grep -q "404" <<< "$out"; then
+                echo "::error::Could not list the published versions of ${package} on ${owner}: $out" >&2
+                return 1
+              fi
+            done
+          }
+          for owner in $FEED_OWNERS; do
+            versions="$(list_versions "$owner" rhino.petapoco.dbentitygenerator)"
             if grep -qxF "$VERSION" <<< "$versions"; then
-              echo "::error::${package} $VERSION is already published. Bump the version before merging, or the publish step would fail."
+              echo "::error::rhino.petapoco.dbentitygenerator $VERSION is already published on ${owner}. Bump the version before merging, or the publish step would fail."
               exit 1
             fi
           done
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
 
+      # Restore reads nuget.org only (nuget.config maps every package to it), so no feed credentials are written to disk.
+      - name: Restore
+        run: dotnet restore ./PetaPoco.DBEntityGenerator.sln
+
       - name: Test
-        run: dotnet test ./PetaPoco.DBEntityGenerator.Tests --configuration Release
+        run: dotnet test ./PetaPoco.DBEntityGenerator.Tests --configuration Release --no-restore
+
+      - name: Refuse known vulnerable packages
+        run: |
+          set -euo pipefail
+          dotnet list ./PetaPoco.DBEntityGenerator.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::A dependency has a known vulnerability; upgrade it before publishing."
+            exit 1
+          fi
 
       - name: Build and Pack
         env:
           CI: true
-        run: dotnet pack ${{ env.PROJECT_FILE_PATH }} --configuration Release -p:Tool=true --output ${{ env.NUGET_OUTPUT_PATH }}
+        run: dotnet pack ${{ env.PROJECT_FILE_PATH }} --configuration Release --no-restore -p:Tool=true --output ${{ env.NUGET_OUTPUT_PATH }}
 
       - name: Push NuGet Package to GitHub Packages
+        env:
+          NUGET_API_KEY: ${{ secrets.DEPLOY_TOKEN }}
         # Globbed rather than built from the version: NuGet normalizes file names (0.1.8.0 -> 0.1.8).
         # The "Fail early" step already stopped the run when this version exists; --skip-duplicate is only a safety net.
         run: |
-          for feed in lawrep BringPro; do
-            dotnet nuget push "${{ env.NUGET_OUTPUT_PATH }}/${{ env.PACKAGE_ID }}.*.nupkg" --source "https://nuget.pkg.github.com/${feed}/index.json" --api-key "${{ secrets.DEPLOY_TOKEN }}" --skip-duplicate
+          set -euo pipefail
+          for owner in $FEED_OWNERS; do
+            dotnet nuget push "${NUGET_OUTPUT_PATH}/${PACKAGE_ID}".*.nupkg --source "https://nuget.pkg.github.com/${owner}/index.json" --api-key "$NUGET_API_KEY" --skip-duplicate
           done
 
       - name: Create GitHub Release
