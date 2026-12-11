@@ -143,7 +143,8 @@ namespace PetaPoco.DBEntityGenerator.TypeScript
                 output.WriteLine("export interface " + name + (cmd.TrackModifiedColumns ? " extends Record<" + name + ">" : string.Empty) + " {");
                 foreach (var column in TypeScriptNames.Columns(cmd, table))
                 {
-                    output.WriteLine("    " + TypeScriptNames.Property(column, cmd.TypeScript) + ": " + TypeScriptNames.Type(column, cmd.Nullable) + ";");
+                    // a sensitive value is left out of API responses, so a model read from the API may not have it
+                    output.WriteLine("    " + TypeScriptNames.Property(column, cmd.TypeScript) + (column.Sensitive ? "?" : string.Empty) + ": " + TypeScriptNames.Type(column, cmd.Nullable) + ";");
                 }
 
                 output.WriteLine("}");

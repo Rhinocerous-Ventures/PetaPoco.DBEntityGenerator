@@ -22,6 +22,8 @@ CREATE TABLE dbo.Widgets
     SmallDate   smalldatetime NULL,
     Created     datetime2 NOT NULL CONSTRAINT DF_Widgets_Created DEFAULT (sysutcdatetime()),
     Total       AS (ISNULL(Qty, 0) * 2),
+    Payload     varbinary(max) NULL,
+    Thumb       binary(16) NULL,
     RowVer      rowversion,
     CONSTRAINT CK_Widgets_Dates CHECK (EndDate >= StartDate),
     CONSTRAINT CK_Widgets_NameNotBlank CHECK (LEN(LTRIM(RTRIM(Name))) > 0),

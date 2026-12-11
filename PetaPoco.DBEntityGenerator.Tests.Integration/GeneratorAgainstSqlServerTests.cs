@@ -344,4 +344,27 @@ public class GeneratorAgainstSqlServerTests
         Assert.DoesNotContain("x.Created", rules, "audit column");
         StringAssert.Contains(rules, "GENERATED CODE - DO NOT EDIT BY HAND");
     }
+
+    [TestMethod]
+    public async Task ACompressedVarbinaryIsAStringAndAComputedColumnAResultColumn()
+    {
+        var domain = new Capture();
+        var files = new Dictionary<string, Capture>();
+        var generator = new Generator(domain) { OpenFile = path => files[Path.GetFileName(path)] = new Capture() };
+        var command = Command();
+        command.ValidationOutputFile = "Domain.Validation.cs";
+        command.Tables["dbo.Widgets"].Columns["Payload"] = new GenerateColumnCommand { Compressed = true };
+        command.Tables["dbo.Widgets"].Columns["Thumb"] = new GenerateColumnCommand { Compressed = true };
+
+        await Task.Run(() => generator.Generate(command));
+
+        var text = domain.Text;
+        StringAssert.Contains(text, "        [Column]\n        [Rhino.Lib.Core.Compression.CoreCompressed]\n        public string Payload");
+        StringAssert.Contains(text, "// compressed: Thumb is binary, not varbinary, so it is not compressed");
+        StringAssert.Contains(text, "public byte[] Thumb");
+        StringAssert.Contains(text, "        [ResultColumn(IncludeInAutoSelect.Yes)]\n        public int? Total");
+        Assert.DoesNotContain("x.Payload", files["Domain.Validation.cs"].Text, "no length rule from the compressed bytes");
+        StringAssert.Contains(files["domain.model.ts"].Text, "payload: string;");
+        StringAssert.Contains(files["domain.schema.ts"].Text, "payload: { type: 'string', nullable: true }");
+    }
 }
