@@ -31,6 +31,12 @@
           "CustomAttributes": [ "[YourCustomizedAttribute()]" ],
           "InsertTemplate": "{0}{1}::JSONB",
           "UpdateTemplate": "{0} = {1}{2}::JSONB"
+        },
+        "payload_compressed": {
+          "Compressed": true
+        },
+        "password_hash": {
+          "Sensitive": true
         }
       }
     }

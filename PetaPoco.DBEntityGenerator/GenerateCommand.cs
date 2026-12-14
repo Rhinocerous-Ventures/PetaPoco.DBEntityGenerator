@@ -32,6 +32,22 @@ namespace PetaPoco.DBEntityGenerator
         /// </summary>
         public bool DefaultsFromConstraints { get; set; }
 
+        /// <summary>
+        /// The attribute written on a column listed with <c>"Compressed": true</c>, fully qualified so the generated file needs no extra <c>using</c>.
+        /// Defaults to <see cref="DefaultCompressedAttribute"/>; Rhino uses <c>Rhino.Lib.Core.Compression.CoreCompressed</c>.
+        /// </summary>
+        public string CompressedAttribute { get; set; }
+
+        public const string DefaultCompressedAttribute = "Rhino.Lib.Core.Compression.CoreCompressed";
+
+        /// <summary>
+        /// The attribute written on a column listed with <c>"Sensitive": true</c>, fully qualified. Defaults to <see cref="DefaultSensitiveAttribute"/>;
+        /// Rhino uses <c>Rhino.Lib.Core.Security.CoreSensitive</c>.
+        /// </summary>
+        public string SensitiveAttribute { get; set; }
+
+        public const string DefaultSensitiveAttribute = "Rhino.Lib.Core.Security.CoreSensitive";
+
         /// <summary>Optional. When present, audit attributes are written; see <see cref="AuditColumnsConfig"/>.</summary>
         public AuditColumnsConfig AuditColumns { get; set; }
 
@@ -119,5 +135,18 @@ namespace PetaPoco.DBEntityGenerator
         public string UpdateTemplate { get; set; }
 
         public string[] CustomAttributes { get; set; }
+
+        /// <summary>
+        /// The column is a <c>varbinary</c> holding text compressed the way SQL Server's <c>COMPRESS</c> does it (GZip over UTF-16): the property is written as
+        /// <c>string</c> with <see cref="GenerateCommand.CompressedAttribute"/>, and the library compresses and decompresses it. Any other column type is left as it is,
+        /// with a <c>// compressed:</c> comment.
+        /// </summary>
+        public bool Compressed { get; set; }
+
+        /// <summary>
+        /// The column holds a secret (a password hash, a token): the property gets <see cref="GenerateCommand.SensitiveAttribute"/>, so Rhino.Lib.Core never
+        /// filters, sorts, exports or records it and its controllers leave it out of their responses. The TypeScript property becomes optional.
+        /// </summary>
+        public bool Sensitive { get; set; }
     }
 }

@@ -73,6 +73,15 @@
         public string InsertTemplate { get; set; }
         public string UpdateTemplate { get; set; }
         public string[] CustomAttributes { get; set; }
+
+        /// <summary>The column is a <c>varbinary</c> listed with <c>"Compressed": true</c>: written as a <c>string</c> property with the library's compressed attribute.</summary>
+        public bool Compressed { get; set; }
+
+        /// <summary>Why a column listed as compressed was left as it is (not varbinary); written as a <c>// compressed:</c> comment.</summary>
+        public string CompressedProblem { get; set; }
+
+        /// <summary>Listed with <c>"Sensitive": true</c>: the property gets the library's sensitive attribute and is optional in TypeScript.</summary>
+        public bool Sensitive { get; set; }
     }
 
     /// <summary>One enabled check constraint, with the definition as SQL Server stores it, for example <c>([Quantity]&gt;(0))</c>.</summary>

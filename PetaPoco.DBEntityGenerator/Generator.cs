@@ -347,6 +347,8 @@
         private static void ApplyColumnConfiguration(GenerateColumnCommand columnAttribute, Column existedColumn)
         {
             existedColumn.Ignore = columnAttribute.Ignore;
+            ApplyCompressed(columnAttribute, existedColumn);
+            existedColumn.Sensitive = columnAttribute.Sensitive;
             existedColumn.ForceToUtc = columnAttribute.ForceToUtc;
             existedColumn.CustomAttributes = columnAttribute.CustomAttributes;
 
@@ -365,9 +367,31 @@
                 existedColumn.PropertyName = columnAttribute.PropertyName;
             }
 
-            if (!string.IsNullOrWhiteSpace(columnAttribute.PropertyType))
+            if (!string.IsNullOrWhiteSpace(columnAttribute.PropertyType) && !existedColumn.Compressed)
             {
                 existedColumn.PropertyType = columnAttribute.PropertyType;
+            }
+        }
+
+        // Rhino: GZip over UTF-16 only round-trips through varbinary. binary(n) pads the bytes with zeros, which no longer decompress; a computed column is
+        // never written. The SQL type is known for SQL Server; other providers only give the property type.
+        private static void ApplyCompressed(GenerateColumnCommand columnAttribute, Column column)
+        {
+            if (!columnAttribute.Compressed) return;
+
+            var dataType = column.DataType;
+            if (column.IsComputed)
+            {
+                column.CompressedProblem = column.Name + " is computed, so it is never written; compress the column it is computed from";
+            }
+            else if (dataType != null ? !string.Equals(dataType, "varbinary", StringComparison.OrdinalIgnoreCase) : column.PropertyType != "byte[]")
+            {
+                column.CompressedProblem = string.Format("{0} is {1}, not varbinary, so it is not compressed", column.Name, dataType ?? column.PropertyType);
+            }
+            else
+            {
+                column.Compressed = true;
+                column.PropertyType = "string";
             }
         }
 
@@ -553,7 +577,18 @@
 
         private void WriteColumn(GenerateCommand cmd, Column col, AuditPlan auditPlan)
         {
+            if (col.CompressedProblem != null)
+            {
+                WriteLine("        // compressed: {0}", col.CompressedProblem);
+            }
+
             var columnParts = new List<string>();
+
+            // Rhino: a computed column is read with the row but never written (SQL Server refuses an INSERT or UPDATE of it, and PetaPoco skips result columns).
+            if (col.IsComputed)
+            {
+                columnParts.Add("IncludeInAutoSelect.Yes");
+            }
 
             if (col.Name != col.PropertyName)
             {
@@ -565,17 +600,21 @@
                 columnParts.Add("ForceToUtc = true");
             }
 
-            if (!string.IsNullOrWhiteSpace(col.InsertTemplate))
+            if (!string.IsNullOrWhiteSpace(col.InsertTemplate) && !col.IsComputed)
             {
                 columnParts.Add(string.Format("InsertTemplate = \"{0}\"", col.InsertTemplate));
             }
 
-            if (!string.IsNullOrWhiteSpace(col.UpdateTemplate))
+            if (!string.IsNullOrWhiteSpace(col.UpdateTemplate) && !col.IsComputed)
             {
                 columnParts.Add(string.Format("UpdateTemplate = \"{0}\"", col.UpdateTemplate));
             }
 
-            if (columnParts.Any())
+            if (col.IsComputed)
+            {
+                WriteLine("        [ResultColumn({0})]", string.Join(", ", columnParts));
+            }
+            else if (columnParts.Any())
             {
                 WriteLine("        [Column({0})]", string.Join(", ", columnParts));
             }
@@ -590,6 +629,16 @@
                 {
                     WriteLine($"        {customAttribute}");
                 }
+            }
+
+            if (col.Compressed)
+            {
+                WriteLine("        [{0}]", string.IsNullOrWhiteSpace(cmd.CompressedAttribute) ? GenerateCommand.DefaultCompressedAttribute : cmd.CompressedAttribute.Trim());
+            }
+
+            if (col.Sensitive)
+            {
+                WriteLine("        [{0}]", string.IsNullOrWhiteSpace(cmd.SensitiveAttribute) ? GenerateCommand.DefaultSensitiveAttribute : cmd.SensitiveAttribute.Trim());
             }
 
             string auditAttribute;
