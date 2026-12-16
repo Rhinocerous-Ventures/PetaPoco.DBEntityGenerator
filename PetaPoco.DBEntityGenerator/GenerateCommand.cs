@@ -63,6 +63,21 @@ namespace PetaPoco.DBEntityGenerator
         /// <summary>Namespace of the rules classes; the domain namespace when empty.</summary>
         public string ValidationNamespace { get; set; }
 
+        /// <summary>
+        /// Opt-in, needs Rhino.Lib.Core 11.4.0. Wires the generated code to the library by type instead of by name: <c>Record&lt;T&gt;</c> implements
+        /// <c>ICoreTrackedEntity</c>, an entity with <c>ApplyDefaults()</c> implements <c>ICoreEntityDefaults</c>, and the rules file ends with
+        /// <c>Add{ValidationRegistrationName}SchemaRules()</c>, an extension of <c>CoreValidationBuilder</c> that registers every rules class.
+        /// </summary>
+        public bool ExplicitWiring { get; set; }
+
+        /// <summary>With <see cref="ExplicitWiring"/>: the name in <c>Add{Name}SchemaRules()</c> and its class. Defaults to <see cref="DefaultValidationRegistrationName"/>; give each database its own when an API generates several.</summary>
+        public string ValidationRegistrationName { get; set; }
+
+        public const string DefaultValidationRegistrationName = "Domain";
+
+        /// <summary>Where the library's entity interfaces live; written as text, fully qualified, so the generator keeps no reference to the library.</summary>
+        public const string CoreDomainNamespace = "Rhino.Lib.Core.Models.Domain";
+
         /// <summary>Optional. When present, the domain is also written as TypeScript; see <see cref="TypeScriptConfig"/>. There is no command-line form.</summary>
         public TypeScriptConfig TypeScript { get; set; }
 

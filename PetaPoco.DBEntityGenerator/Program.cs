@@ -138,7 +138,9 @@
                     DefaultsFromConstraints = opts.DefaultsFromConstraints,
                     Validation = opts.Validation,
                     ValidationOutputFile = opts.ValidationOutputFile,
-                    ValidationNamespace = opts.ValidationNamespace
+                    ValidationNamespace = opts.ValidationNamespace,
+                    ExplicitWiring = opts.ExplicitWiring,
+                    ValidationRegistrationName = opts.ValidationRegistrationName
                 };
             }
 
