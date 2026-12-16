@@ -590,8 +590,9 @@
 
             var columnParts = new List<string>();
 
-            // Rhino: a computed column is read with the row but never written (SQL Server refuses an INSERT or UPDATE of it, and PetaPoco skips result columns).
-            if (col.IsComputed)
+            // Rhino: a computed or rowversion column is read with the row but never written (SQL Server refuses an INSERT or UPDATE of it, and PetaPoco
+            // skips result columns).
+            if (col.IsDatabaseGenerated)
             {
                 columnParts.Add("IncludeInAutoSelect.Yes");
             }
@@ -606,17 +607,17 @@
                 columnParts.Add("ForceToUtc = true");
             }
 
-            if (!string.IsNullOrWhiteSpace(col.InsertTemplate) && !col.IsComputed)
+            if (!string.IsNullOrWhiteSpace(col.InsertTemplate) && !col.IsDatabaseGenerated)
             {
                 columnParts.Add(string.Format("InsertTemplate = \"{0}\"", col.InsertTemplate));
             }
 
-            if (!string.IsNullOrWhiteSpace(col.UpdateTemplate) && !col.IsComputed)
+            if (!string.IsNullOrWhiteSpace(col.UpdateTemplate) && !col.IsDatabaseGenerated)
             {
                 columnParts.Add(string.Format("UpdateTemplate = \"{0}\"", col.UpdateTemplate));
             }
 
-            if (col.IsComputed)
+            if (col.IsDatabaseGenerated)
             {
                 WriteLine("        [ResultColumn({0})]", string.Join(", ", columnParts));
             }

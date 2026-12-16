@@ -363,6 +363,7 @@ public class GeneratorAgainstSqlServerTests
         StringAssert.Contains(text, "// compressed: Thumb is binary, not varbinary, so it is not compressed");
         StringAssert.Contains(text, "public byte[] Thumb");
         StringAssert.Contains(text, "        [ResultColumn(IncludeInAutoSelect.Yes)]\n        public int? Total");
+        StringAssert.Contains(text, "        [ResultColumn(IncludeInAutoSelect.Yes)]\n        public byte[] RowVer", "rowversion is never written");
         Assert.DoesNotContain("x.Payload", files["Domain.Validation.cs"].Text, "no length rule from the compressed bytes");
         StringAssert.Contains(files["domain.model.ts"].Text, "payload: string;");
         StringAssert.Contains(files["domain.schema.ts"].Text, "payload: { type: 'string', nullable: true }");

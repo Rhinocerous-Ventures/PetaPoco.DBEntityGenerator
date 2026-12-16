@@ -148,6 +148,30 @@ namespace PetaPoco.DBEntityGenerator.Tests
         }
 
         [TestMethod]
+        public void ARowversionColumn_IsAResultColumn_SoInsertsAndUpdatesLeaveItToTheDatabase()
+        {
+            var renamed = Col("row_ver", "byte[]", "timestamp");
+            renamed.PropertyName = "RowVer";
+            renamed.IsNullable = false;
+            renamed.InsertTemplate = "{0}";
+
+            var text = Write(Command(), Snapshot(Col("Version", "byte[]", "rowversion"), renamed));
+
+            StringAssert.Contains(text, "        [ResultColumn(IncludeInAutoSelect.Yes)]\n        public byte[] Version");
+            StringAssert.Contains(text, "        [ResultColumn(IncludeInAutoSelect.Yes, Name = \"row_ver\")]\n        public byte[] RowVer");
+            Assert.DoesNotContain("InsertTemplate", text);
+        }
+
+        [TestMethod]
+        public void ATimestampFromAnotherProvider_IsAnOrdinaryColumn()
+        {
+            // only the SQL Server reader fills DataType; a MySQL or PostgreSQL timestamp is a date and keeps its [Column]
+            var text = Write(Command(), Snapshot(Col("Stamp", "DateTime")));
+
+            Assert.DoesNotContain("ResultColumn", text);
+        }
+
+        [TestMethod]
         public void AComputedColumn_IsAResultColumn_WithoutExplicitColumnsToo()
         {
             var command = Command();

@@ -47,7 +47,7 @@ The tool needs the BringPro feed credentials (same `githubfeed` source the libra
 are ignored when a config file is used; only `-c` (connection) and `-p` (provider) can override it. Pass the connection string from an
 environment variable, never commit it.
 
-Computed columns are written as `[ResultColumn(IncludeInAutoSelect.Yes)]`: read with the row, never written (an insert, PUT or bulk merge used to fail on them).
+Computed and `rowversion` columns are written as `[ResultColumn(IncludeInAutoSelect.Yes)]`: read with the row, never written (an insert, PUT or bulk merge used to fail on them; a rowversion needed `"Ignore": true` before 0.1.8.4).
 
 To compress a large text column: add a `varbinary(max)` column in a DbUp script, copy with `UPDATE t SET XCompressed = COMPRESS(X)`, list it in the config,
 regenerate, then drop the old column in a later script once nothing reads it. A computed `X AS CONVERT(nvarchar(max), DECOMPRESS(XCompressed))` keeps

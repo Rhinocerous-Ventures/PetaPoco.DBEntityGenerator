@@ -114,7 +114,7 @@ namespace PetaPoco.DBEntityGenerator.Validation
         internal static HashSet<Column> FilledByDatabaseOrLibrary(GenerateCommand cmd, Table table)
         {
             var mapped = MappedColumns(cmd, table);
-            var result = new HashSet<Column>(mapped.Where(c => c.IsAutoIncrement || c.IsComputed || IsRowVersion(c)));
+            var result = new HashSet<Column>(mapped.Where(c => c.IsAutoIncrement || c.IsDatabaseGenerated));
             foreach (var column in AuditColumnPlanner.Plan(cmd.AuditColumns ?? new AuditColumnsConfig(), table, mapped).ColumnAttributes.Keys) result.Add(column);
             return result;
         }
@@ -156,12 +156,6 @@ namespace PetaPoco.DBEntityGenerator.Validation
         private static bool IsBounded(int? length)
         {
             return length.HasValue && length.Value > 0 && length.Value < UnboundedLength;
-        }
-
-        private static bool IsRowVersion(Column column)
-        {
-            var type = (column.DataType ?? string.Empty).ToLowerInvariant();
-            return type == "timestamp" || type == "rowversion";
         }
 
         private static void PlanCheck(TableRulePlan plan, CheckConstraint constraint, Dictionary<string, ColumnRules> byName)
