@@ -140,6 +140,7 @@
                     ValidationOutputFile = opts.ValidationOutputFile,
                     ValidationNamespace = opts.ValidationNamespace,
                     ExplicitWiring = opts.ExplicitWiring,
+                    RowVersionConcurrency = opts.RowVersionConcurrency,
                     ValidationRegistrationName = opts.ValidationRegistrationName
                 };
             }

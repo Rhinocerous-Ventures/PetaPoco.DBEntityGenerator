@@ -48,6 +48,20 @@ namespace PetaPoco.DBEntityGenerator
 
         public const string DefaultSensitiveAttribute = "Rhino.Lib.Core.Security.CoreSensitive";
 
+        /// <summary>
+        /// Opt-in, needs Rhino.Lib.Core 11.4.0. A SQL Server <c>rowversion</c> column also gets <see cref="RowVersionAttribute"/>, so the library rejects a PUT or
+        /// PATCH that carries a stale version (409) and hands back the new version after every save.
+        /// </summary>
+        public bool RowVersionConcurrency { get; set; }
+
+        /// <summary>
+        /// The attribute written on a rowversion column with <see cref="RowVersionConcurrency"/>, fully qualified. Defaults to <see cref="DefaultRowVersionAttribute"/>;
+        /// Rhino uses <c>Rhino.Lib.Core.Concurrency.CoreRowVersion</c>.
+        /// </summary>
+        public string RowVersionAttribute { get; set; }
+
+        public const string DefaultRowVersionAttribute = "Rhino.Lib.Core.Concurrency.CoreRowVersion";
+
         /// <summary>Optional. When present, audit attributes are written; see <see cref="AuditColumnsConfig"/>.</summary>
         public AuditColumnsConfig AuditColumns { get; set; }
 

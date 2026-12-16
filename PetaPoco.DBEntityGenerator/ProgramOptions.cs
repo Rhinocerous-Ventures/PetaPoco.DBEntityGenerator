@@ -46,6 +46,9 @@ namespace PetaPoco.DBEntityGenerator
         [Option("explicitWiring", Default = false, HelpText = "Wire entities and rules to Rhino.Lib.Core 11.4.0+ by type: Record<T> implements ICoreTrackedEntity, ApplyDefaults() ICoreEntityDefaults, and the rules file gets Add{Name}SchemaRules() for CoreValidationBuilder")]
         public bool ExplicitWiring { get; set; }
 
+        [Option("rowVersionConcurrency", Default = false, HelpText = "Optimistic concurrency on rowversion columns (Rhino.Lib.Core 11.4.0+): they get [CoreRowVersion], so a PUT or PATCH with a stale version is a 409")]
+        public bool RowVersionConcurrency { get; set; }
+
         [Option("validationRegistrationName", HelpText = "With --explicitWiring: the {Name} in Add{Name}SchemaRules() (default: Domain)")]
         public string ValidationRegistrationName { get; set; }
 

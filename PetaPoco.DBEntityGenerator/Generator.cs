@@ -648,6 +648,12 @@
                 WriteLine("        [{0}]", string.IsNullOrWhiteSpace(cmd.SensitiveAttribute) ? GenerateCommand.DefaultSensitiveAttribute : cmd.SensitiveAttribute.Trim());
             }
 
+            // Rhino: optimistic concurrency; the column is already a result column (never written), the attribute makes the library check it.
+            if (cmd.RowVersionConcurrency && col.IsRowVersion)
+            {
+                WriteLine("        [{0}]", string.IsNullOrWhiteSpace(cmd.RowVersionAttribute) ? GenerateCommand.DefaultRowVersionAttribute : cmd.RowVersionAttribute.Trim());
+            }
+
             string auditAttribute;
             if (auditPlan.ColumnAttributes.TryGetValue(col, out auditAttribute))
             {
