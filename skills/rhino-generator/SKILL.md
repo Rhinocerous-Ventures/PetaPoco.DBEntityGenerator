@@ -38,6 +38,8 @@ The tool needs the BringPro feed credentials (same `githubfeed` source the libra
 | `TrackModifiedColumns` | Entities inherit a generated `Record<T>` whose `ModifiedColumns` records assigned properties | PATCH updates only those columns. The library finds the property by name, so any base class works. |
 | `--validation` / `"Validation": true` | Writes `Domain.Validation.cs`: one `XxxSchemaRules : CoreSchemaRules<Xxx>` per table from lengths, NOT NULL and translated CHECK constraints | Feeds `AddCoreValidation`. |
 | `--defaultsFromConstraints` | Writes `ApplyDefaults()` for columns with a database default (needs `TrackModifiedColumns`) | `CoreDataService` calls it before validating a create, PUT or bulk row. A PATCH never does. |
+| `--explicitWiring` / `"ExplicitWiring": true` (Rhino.Lib.Core 11.4.0+) | `Record<T>` implements `ICoreTrackedEntity`, entities with `ApplyDefaults()` implement `ICoreEntityDefaults`, and `Domain.Validation.cs` ends with `AddDomainSchemaRules()` (`"ValidationRegistrationName"` changes `Domain`, one name per database) | The library uses the interfaces instead of finding members by name, and startup registers the rules with `services.AddCoreValidation().AddDomainSchemaRules().Validator<T, TValidator>()` instead of scanning assemblies. List every hand-written validator: an unlisted one is not registered. |
+| `--rowVersionConcurrency` / `"RowVersionConcurrency": true` (Rhino.Lib.Core 11.4.0+) | A `rowversion` column gets `[CoreRowVersion]` | Optimistic concurrency: a PUT/PATCH sending a stale version is a 409 and writes nothing; every save returns the new version. Requests without it are not checked. |
 | `"Compressed": true` on a column under `Tables` | A `varbinary` column becomes a `string` property with `[CoreCompressed]` (anything else keeps its type and gets a `// compressed:` comment) | The library compresses on write and decompresses on read in SQL Server's `COMPRESS` format, so `CAST(DECOMPRESS(col) AS NVARCHAR(MAX))` still reads it. The column can't be filtered, sorted or merged on. |
 | `"Sensitive": true` on a column under `Tables` | The property gets `[CoreSensitive]`, and the TypeScript property is optional | The library never filters, sorts, exports or records it, and its controllers leave it out of responses (password hashes, tokens, secrets). A PUT that leaves it out keeps the stored value. |
 | `"TypeScript"` section | Writes `domain.model.ts`, `domain-view.model.ts`, `domain.schema.ts` and a Formly 11 adapter | Same rule model as the backend validation. |
@@ -46,7 +48,7 @@ The tool needs the BringPro feed credentials (same `githubfeed` source the libra
 are ignored when a config file is used; only `-c` (connection) and `-p` (provider) can override it. Pass the connection string from an
 environment variable, never commit it.
 
-Computed columns are written as `[ResultColumn(IncludeInAutoSelect.Yes)]`: read with the row, never written (an insert, PUT or bulk merge used to fail on them).
+Computed and `rowversion` columns are written as `[ResultColumn(IncludeInAutoSelect.Yes)]`: read with the row, never written (an insert, PUT or bulk merge used to fail on them; a rowversion needed `"Ignore": true` before 0.1.8.4).
 
 To compress a large text column: add a `varbinary(max)` column in a DbUp script, copy with `UPDATE t SET XCompressed = COMPRESS(X)`, list it in the config,
 regenerate, then drop the old column in a later script once nothing reads it. A computed `X AS CONVERT(nvarchar(max), DECOMPRESS(XCompressed))` keeps

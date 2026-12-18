@@ -434,7 +434,10 @@
         {
             var cmd = context.Command;
 
-            WriteLine("    public partial class Record<T> where T : new()");
+            // Rhino: with ExplicitWiring the library reads ModifiedColumns through its interface instead of finding the property by name.
+            WriteLine(cmd.ExplicitWiring && cmd.TrackModifiedColumns
+                ? "    public partial class Record<T> : " + GenerateCommand.CoreDomainNamespace + ".ICoreTrackedEntity where T : new()"
+                : "    public partial class Record<T> where T : new()");
             WriteLine("    {");
 
             if (cmd.TrackModifiedColumns)
@@ -523,10 +526,13 @@
                 WriteLine("    {0}", classAttribute);
             }
 
+            var defaults = PlanApplyDefaults(cmd, tbl, auditPlan);
+
             WriteLine("    public partial class {0}", tbl.ClassName);
             if (cmd.TrackModifiedColumns)
             {
-                WriteLine("        : Record<{0}>", tbl.ClassName);
+                var writesDefaults = cmd.ExplicitWiring && defaults.Any(d => d.Expression != null);
+                WriteLine(writesDefaults ? "        : Record<{0}>, " + GenerateCommand.CoreDomainNamespace + ".ICoreEntityDefaults" : "        : Record<{0}>", tbl.ClassName);
             }
             WriteLine("    {");
 
@@ -535,7 +541,7 @@
                 WriteColumn(cmd, col, auditPlan);
             }
 
-            WriteApplyDefaults(cmd, tbl, auditPlan);
+            WriteApplyDefaults(defaults);
 
             WriteLine("    }");
             WriteLine("");
@@ -584,8 +590,9 @@
 
             var columnParts = new List<string>();
 
-            // Rhino: a computed column is read with the row but never written (SQL Server refuses an INSERT or UPDATE of it, and PetaPoco skips result columns).
-            if (col.IsComputed)
+            // Rhino: a computed or rowversion column is read with the row but never written (SQL Server refuses an INSERT or UPDATE of it, and PetaPoco
+            // skips result columns).
+            if (col.IsDatabaseGenerated)
             {
                 columnParts.Add("IncludeInAutoSelect.Yes");
             }
@@ -600,17 +607,17 @@
                 columnParts.Add("ForceToUtc = true");
             }
 
-            if (!string.IsNullOrWhiteSpace(col.InsertTemplate) && !col.IsComputed)
+            if (!string.IsNullOrWhiteSpace(col.InsertTemplate) && !col.IsDatabaseGenerated)
             {
                 columnParts.Add(string.Format("InsertTemplate = \"{0}\"", col.InsertTemplate));
             }
 
-            if (!string.IsNullOrWhiteSpace(col.UpdateTemplate) && !col.IsComputed)
+            if (!string.IsNullOrWhiteSpace(col.UpdateTemplate) && !col.IsDatabaseGenerated)
             {
                 columnParts.Add(string.Format("UpdateTemplate = \"{0}\"", col.UpdateTemplate));
             }
 
-            if (col.IsComputed)
+            if (col.IsDatabaseGenerated)
             {
                 WriteLine("        [ResultColumn({0})]", string.Join(", ", columnParts));
             }
@@ -639,6 +646,12 @@
             if (col.Sensitive)
             {
                 WriteLine("        [{0}]", string.IsNullOrWhiteSpace(cmd.SensitiveAttribute) ? GenerateCommand.DefaultSensitiveAttribute : cmd.SensitiveAttribute.Trim());
+            }
+
+            // Rhino: optimistic concurrency; the column is already a result column (never written), the attribute makes the library check it.
+            if (cmd.RowVersionConcurrency && col.IsRowVersion)
+            {
+                WriteLine("        [{0}]", string.IsNullOrWhiteSpace(cmd.RowVersionAttribute) ? GenerateCommand.DefaultRowVersionAttribute : cmd.RowVersionAttribute.Trim());
             }
 
             string auditAttribute;
@@ -676,14 +689,18 @@
 
         // Rhino: database defaults for the columns a caller never assigned, called by Rhino.Lib.Core before it saves (create, PUT, bulk), never for a PATCH.
         // Only with TrackModifiedColumns: without it a value the caller set to false or 0 cannot be told from one that was never set.
-        private void WriteApplyDefaults(GenerateCommand cmd, Table tbl, AuditPlan auditPlan)
+        private static List<ColumnDefault> PlanApplyDefaults(GenerateCommand cmd, Table tbl, AuditPlan auditPlan)
         {
-            if (!cmd.DefaultsFromConstraints || !cmd.TrackModifiedColumns || tbl.IsView) return;
+            if (!cmd.DefaultsFromConstraints || !cmd.TrackModifiedColumns || tbl.IsView) return [];
 
             var columns = tbl.Columns.Where(x => !x.Ignore && !Helpers.IsIgnoredColumn(cmd.IgnoreColumns, x.Name));
             var roleColumns = AuditColumnPlanner.Plan(cmd.AuditColumns ?? new AuditColumnsConfig(), tbl, columns).ColumnAttributes.Keys.ToList();
             roleColumns.AddRange(auditPlan.ColumnAttributes.Keys);
-            var defaults = ColumnDefaults.Plan(tbl, columns, roleColumns);
+            return ColumnDefaults.Plan(tbl, columns, roleColumns);
+        }
+
+        private void WriteApplyDefaults(List<ColumnDefault> defaults)
+        {
             if (defaults.Count == 0) return;
 
             foreach (var skipped in defaults.Where(d => d.Skipped != null))

@@ -65,6 +65,20 @@
         public string Collation { get; set; }
 
         public bool IsComputed { get; set; }
+
+        /// <summary>A SQL Server <c>rowversion</c> (<c>timestamp</c>) column: the database sets it on every write and refuses an explicit value.</summary>
+        public bool IsRowVersion
+        {
+            get
+            {
+                var type = (DataType ?? string.Empty).ToLowerInvariant();
+                return type == "timestamp" || type == "rowversion";
+            }
+        }
+
+        /// <summary>Read with the row, never written: computed and rowversion columns.</summary>
+        public bool IsDatabaseGenerated => IsComputed || IsRowVersion;
+
         public bool IsPK { get; set; }
         public bool IsNullable { get; set; }
         public bool IsAutoIncrement { get; set; }

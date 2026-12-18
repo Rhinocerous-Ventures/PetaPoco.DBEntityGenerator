@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -19,7 +19,7 @@
 
   <PropertyGroup>
     <!-- Bump this to release a new Rhino build of the tool; the workflow publishes on push to release. -->
-    <RhinoToolVersion>0.1.8.3</RhinoToolVersion>
+    <RhinoToolVersion>0.1.8.4</RhinoToolVersion>
   </PropertyGroup>
 
   <!--
@@ -70,6 +70,8 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <!-- Since SqlClient 7, Authentication=Active Directory ... connection strings need this package; keep it on the SqlClient version. -->
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
+    <!-- Patched floor (CVE-2026-128145, GHSA-jhxf-6qff-p2jg) for SqlClient 8.0.0's dependency on 10.0.15; drop it once SqlClient depends on a patched version. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="newtonsoft.json" Version="13.0.4" />
   </ItemGroup>
 

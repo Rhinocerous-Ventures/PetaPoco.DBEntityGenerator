@@ -48,6 +48,20 @@ namespace PetaPoco.DBEntityGenerator
 
         public const string DefaultSensitiveAttribute = "Rhino.Lib.Core.Security.CoreSensitive";
 
+        /// <summary>
+        /// Opt-in, needs Rhino.Lib.Core 11.4.0. A SQL Server <c>rowversion</c> column also gets <see cref="RowVersionAttribute"/>, so the library rejects a PUT or
+        /// PATCH that carries a stale version (409) and hands back the new version after every save.
+        /// </summary>
+        public bool RowVersionConcurrency { get; set; }
+
+        /// <summary>
+        /// The attribute written on a rowversion column with <see cref="RowVersionConcurrency"/>, fully qualified. Defaults to <see cref="DefaultRowVersionAttribute"/>;
+        /// Rhino uses <c>Rhino.Lib.Core.Concurrency.CoreRowVersion</c>.
+        /// </summary>
+        public string RowVersionAttribute { get; set; }
+
+        public const string DefaultRowVersionAttribute = "Rhino.Lib.Core.Concurrency.CoreRowVersion";
+
         /// <summary>Optional. When present, audit attributes are written; see <see cref="AuditColumnsConfig"/>.</summary>
         public AuditColumnsConfig AuditColumns { get; set; }
 
@@ -62,6 +76,21 @@ namespace PetaPoco.DBEntityGenerator
 
         /// <summary>Namespace of the rules classes; the domain namespace when empty.</summary>
         public string ValidationNamespace { get; set; }
+
+        /// <summary>
+        /// Opt-in, needs Rhino.Lib.Core 11.4.0. Wires the generated code to the library by type instead of by name: <c>Record&lt;T&gt;</c> implements
+        /// <c>ICoreTrackedEntity</c>, an entity with <c>ApplyDefaults()</c> implements <c>ICoreEntityDefaults</c>, and the rules file ends with
+        /// <c>Add{ValidationRegistrationName}SchemaRules()</c>, an extension of <c>CoreValidationBuilder</c> that registers every rules class.
+        /// </summary>
+        public bool ExplicitWiring { get; set; }
+
+        /// <summary>With <see cref="ExplicitWiring"/>: the name in <c>Add{Name}SchemaRules()</c> and its class. Defaults to <see cref="DefaultValidationRegistrationName"/>; give each database its own when an API generates several.</summary>
+        public string ValidationRegistrationName { get; set; }
+
+        public const string DefaultValidationRegistrationName = "Domain";
+
+        /// <summary>Where the library's entity interfaces live; written as text, fully qualified, so the generator keeps no reference to the library.</summary>
+        public const string CoreDomainNamespace = "Rhino.Lib.Core.Models.Domain";
 
         /// <summary>Optional. When present, the domain is also written as TypeScript; see <see cref="TypeScriptConfig"/>. There is no command-line form.</summary>
         public TypeScriptConfig TypeScript { get; set; }

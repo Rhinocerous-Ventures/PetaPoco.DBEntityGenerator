@@ -42,7 +42,32 @@ namespace PetaPoco.DBEntityGenerator.Validation
                 WriteTable(output, plan, generatorVersion);
             }
 
+            if (cmd.ExplicitWiring) WriteRegistration(output, cmd, plans, generatorVersion);
+
             output.WriteLine("}");
+        }
+
+        // Rhino: one generated call registers every rules class, so the library needs no assembly scan to find them.
+        private static void WriteRegistration(IOutput output, GenerateCommand cmd, IList<TableRulePlan> plans, string generatorVersion)
+        {
+            var name = string.IsNullOrWhiteSpace(cmd.ValidationRegistrationName) ? GenerateCommand.DefaultValidationRegistrationName : cmd.ValidationRegistrationName.Trim();
+            var withRules = plans.Where(p => p.HasRules).ToList();
+
+            output.WriteLine("    /// <summary>Registers the generated rules of every table in this file. Hand-written validators are added after it with <c>.Validator&lt;T, TValidator&gt;()</c>.</summary>");
+            output.WriteLine("    [GeneratedCode(\"PetaPoco.DBEntityGenerator\", \"" + generatorVersion + "\")]");
+            output.WriteLine("    public static class " + name + "SchemaRulesRegistration");
+            output.WriteLine("    {");
+            output.WriteLine("        public static CoreValidationBuilder Add" + name + "SchemaRules(this CoreValidationBuilder builder)");
+            output.WriteLine("        {");
+            foreach (var plan in withRules)
+            {
+                var entity = plan.Table.ClassName;
+                output.WriteLine("            builder.SchemaRules<" + entity + ", " + entity.TrimStart('@') + "SchemaRules>();");
+            }
+
+            output.WriteLine("            return builder;");
+            output.WriteLine("        }");
+            output.WriteLine("    }");
         }
 
         private static void WriteTable(IOutput output, TableRulePlan plan, string generatorVersion)

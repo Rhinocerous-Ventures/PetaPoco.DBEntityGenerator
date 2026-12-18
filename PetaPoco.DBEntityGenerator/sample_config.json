@@ -13,6 +13,9 @@
   "Nullable": false,
   "Validation": false,
   "ValidationOutputFile": "./Domain.Validation.cs",
+  "ExplicitWiring": false,
+  "RowVersionConcurrency": false,
+  "ValidationRegistrationName": "Domain",
   "TypeScript": {
     "OutputDir": "../MyApp/src/app/shared/models/domain",
     "ModelFile": "domain.model.ts",

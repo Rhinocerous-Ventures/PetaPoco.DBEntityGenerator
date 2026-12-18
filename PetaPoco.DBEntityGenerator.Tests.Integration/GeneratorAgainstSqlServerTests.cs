@@ -363,8 +363,23 @@ public class GeneratorAgainstSqlServerTests
         StringAssert.Contains(text, "// compressed: Thumb is binary, not varbinary, so it is not compressed");
         StringAssert.Contains(text, "public byte[] Thumb");
         StringAssert.Contains(text, "        [ResultColumn(IncludeInAutoSelect.Yes)]\n        public int? Total");
+        StringAssert.Contains(text, "        [ResultColumn(IncludeInAutoSelect.Yes)]\n        public byte[] RowVer", "rowversion is never written");
+        Assert.DoesNotContain("CoreRowVersion", text, "concurrency is opt-in");
         Assert.DoesNotContain("x.Payload", files["Domain.Validation.cs"].Text, "no length rule from the compressed bytes");
         StringAssert.Contains(files["domain.model.ts"].Text, "payload: string;");
         StringAssert.Contains(files["domain.schema.ts"].Text, "payload: { type: 'string', nullable: true }");
+    }
+
+    [TestMethod]
+    public async Task RowVersionConcurrency_MarksTheRowversionColumn()
+    {
+        var domain = new Capture();
+        var generator = new Generator(domain) { OpenFile = _ => new Capture() };
+        var command = Command();
+        command.RowVersionConcurrency = true;
+
+        await Task.Run(() => generator.Generate(command));
+
+        StringAssert.Contains(domain.Text, "        [ResultColumn(IncludeInAutoSelect.Yes)]\n        [Rhino.Lib.Core.Concurrency.CoreRowVersion]\n        public byte[] RowVer");
     }
 }
